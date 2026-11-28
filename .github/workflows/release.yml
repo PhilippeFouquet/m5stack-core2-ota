@@ -25,7 +25,7 @@ jobs:
 
       - name: Build firmware
         env:
-          PLATFORMIO_BUILD_FLAGS: '-DWIFI_SSID="${{ secrets.WIFI_SSID }}" -DWIFI_PASSWORD="${{ secrets.WIFI_PASSWORD }}"'
+          PLATFORMIO_BUILD_FLAGS: '-DWIFI_SSID=\"${{ secrets.WIFI_SSID }}\" -DWIFI_PASSWORD=\"${{ secrets.WIFI_PASSWORD }}\"'
         run: pio run
 
       - name: Create GitHub Release
