@@ -23,7 +23,7 @@ constexpr const char *GITHUB_OWNER = "PhilippeFouquet";
 constexpr const char *GITHUB_REPO = "m5stack-core2-ota";
 
 // 2. Bump this before creating each new GitHub release tag (e.g., "1.0.1")
-constexpr const char *FW_VERSION = "1.0.0";
+constexpr const char *FW_VERSION = "1.0.1";
 constexpr const char *ASSET_NAME = "firmware.bin";
 
 // Touch button coordinates for startup prompt
