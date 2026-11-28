@@ -1,0 +1,35 @@
+name: Build and Release Core2 Firmware
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO
+        run: pip install -U platformio
+
+      - name: Build firmware
+        env:
+          PLATFORMIO_BUILD_FLAGS: '-DWIFI_SSID="${{ secrets.WIFI_SSID }}" -DWIFI_PASSWORD="${{ secrets.WIFI_PASSWORD }}"'
+        run: pio run
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: .pio/build/m5stack-core2/firmware.bin
+          generate_release_notes: true
