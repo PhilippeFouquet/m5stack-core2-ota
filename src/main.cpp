@@ -23,7 +23,7 @@ constexpr const char *GITHUB_OWNER = "PhilippeFouquet";
 constexpr const char *GITHUB_REPO = "m5stack-core2-ota";
 
 // 2. Bump this before creating each new GitHub release tag (e.g., "1.0.1")
-constexpr const char *FW_VERSION = "1.0.2";
+constexpr const char *FW_VERSION = "1.0.3";
 constexpr const char *ASSET_NAME = "firmware.bin";
 
 // Touch button coordinates for startup prompt
@@ -138,6 +138,7 @@ bool fetchLatestRelease(String &outTag, String &outAssetUrl)
   filter["tag_name"] = true;
   filter["assets"][0]["name"] = true;
   filter["assets"][0]["browser_download_url"] = true;
+  filter["assets"][0]["download_count"] = true;
 
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, payload, DeserializationOption::Filter(filter));
@@ -148,6 +149,7 @@ bool fetchLatestRelease(String &outTag, String &outAssetUrl)
     return false;
   }
 
+  int downloadCount = -1;
   outTag = doc["tag_name"] | "";
   for (JsonObject asset : doc["assets"].as<JsonArray>())
   {
@@ -155,11 +157,13 @@ bool fetchLatestRelease(String &outTag, String &outAssetUrl)
     if (String(name) == ASSET_NAME)
     {
       outAssetUrl = asset["browser_download_url"] | "";
+      downloadCount = asset["download_count"] | 0;
       break;
     }
   }
 
-  Serial.printf("Parsed tag: %s | URL: %s\n", outTag.c_str(), outAssetUrl.c_str());
+  Serial.printf("Parsed tag: %s | URL: %s| Download Count: %d\n ", outTag.c_str(), outAssetUrl.c_str(), downloadCount);
+
   return (!outTag.isEmpty() && !outAssetUrl.isEmpty());
 }
 
