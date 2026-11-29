@@ -23,7 +23,7 @@ constexpr const char *GITHUB_OWNER = "PhilippeFouquet";
 constexpr const char *GITHUB_REPO = "m5stack-core2-ota";
 
 // 2. Bump this before creating each new GitHub release tag (e.g., "1.0.1")
-constexpr const char *FW_VERSION = "1.0.1";
+constexpr const char *FW_VERSION = "1.0.2";
 constexpr const char *ASSET_NAME = "firmware.bin";
 
 // Touch button coordinates for startup prompt
@@ -93,12 +93,28 @@ bool fetchLatestRelease(String &outTag, String &outAssetUrl)
 {
   WiFiClientSecure client;
   client.setInsecure(); // Skips root CA pinning for GitHub/CDN certs
+  client.setHandshakeTimeout(15);
 
   HTTPClient http;
-  String apiUrl = String("https://github.com") + GITHUB_OWNER + "/" + GITHUB_REPO + "/releases/latest";
+  http.setTimeout(15000);
+  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+
+  String apiUrl = "https";
+  apiUrl += "://";
+  apiUrl += "api.";
+  apiUrl += "github.com";
+  apiUrl += "/repos/";
+  apiUrl += GITHUB_OWNER;
+  apiUrl += "/";
+  apiUrl += GITHUB_REPO;
+  apiUrl += "/releases/latest";
+  Serial.println("Fetching: " + apiUrl);
 
   if (!http.begin(client, apiUrl))
+  {
+    Serial.println("http.begin() failed");
     return false;
+  }
 
   // GitHub API strictly requires a User-Agent header
   http.addHeader("User-Agent", "M5Stack-Core2-OTA");
@@ -107,10 +123,15 @@ bool fetchLatestRelease(String &outTag, String &outAssetUrl)
   int httpCode = http.GET();
   if (httpCode != HTTP_CODE_OK)
   {
-    Serial.printf("GitHub API error: %d\n", httpCode);
+    char sslErr[200] = {0};
+    client.lastError(sslErr, sizeof(sslErr));
+    Serial.printf("GitHub API error: %d | SSL error: %s\n", httpCode, sslErr);
     http.end();
     return false;
   }
+
+  String payload = http.getString();
+  http.end();
 
   // Filter JSON fields so we don't allocate the entire release notes payload
   JsonDocument filter;
@@ -119,12 +140,11 @@ bool fetchLatestRelease(String &outTag, String &outAssetUrl)
   filter["assets"][0]["browser_download_url"] = true;
 
   JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
-  http.end();
+  DeserializationError err = deserializeJson(doc, payload, DeserializationOption::Filter(filter));
 
   if (err)
   {
-    Serial.printf("JSON parse error: %s\n", err.c_str());
+    Serial.printf("JSON parse error: %s | Payload len: %u\n", err.c_str(), payload.length());
     return false;
   }
 
@@ -139,6 +159,7 @@ bool fetchLatestRelease(String &outTag, String &outAssetUrl)
     }
   }
 
+  Serial.printf("Parsed tag: %s | URL: %s\n", outTag.c_str(), outAssetUrl.c_str());
   return (!outTag.isEmpty() && !outAssetUrl.isEmpty());
 }
 
